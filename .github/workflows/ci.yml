@@ -27,6 +27,15 @@ jobs:
           go-version-file: .tool-versions
           cache: true
 
+      # tfplugindocs (run via `go generate`) launches a local terraform
+      # binary to read the provider's schema, and `main.go` has a
+      # `//go:generate terraform fmt` directive — both need the CLI on
+      # PATH before the docs-drift check runs.
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
       - name: Verify go.mod is tidy
         run: |
           go mod tidy
