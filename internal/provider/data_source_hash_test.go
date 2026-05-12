@@ -4,17 +4,18 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccDataSourceHash_basic(t *testing.T) {
 	hashKey := "testacc:datasource:hash:basic"
+
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck: func() {
 			preCheck(t)
 			seedRedis("HSET", hashKey, "foo", "bar", "lorem", "ipsum")
 		},
-		ProviderFactories: providerFactories,
+		ProtoV6ProviderFactories: protoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDataSourceHash_basic(hashKey),
@@ -31,8 +32,8 @@ func TestAccDataSourceHash_basic(t *testing.T) {
 
 func testAccDataSourceHash_basic(key string) string {
 	return fmt.Sprintf(`
-	data "redisdb_hash" "basic" {
-		key = %q
-	}
-	`, key)
+data "redisdb_hash" "basic" {
+  key = %q
+}
+`, key)
 }

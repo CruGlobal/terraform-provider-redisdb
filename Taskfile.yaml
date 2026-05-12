@@ -1,0 +1,87 @@
+# https://taskfile.dev
+version: "3"
+
+vars:
+  NAME: redisdb
+  BINARY: terraform-provider-{{.NAME}}
+  REDIS_IMAGE: '{{.REDIS_IMAGE | default "redis:alpine"}}'
+  REDIS_CONTAINER: '{{.REDIS_CONTAINER | default "redisdb-acctest"}}'
+  REDIS_HOST_PORT: '{{.REDIS_HOST_PORT | default "16379"}}'
+
+env:
+  CGO_ENABLED: "0"
+
+tasks:
+  default:
+    desc: Run unit tests
+    cmds:
+      - task: test
+
+  build:
+    desc: Build the provider binary
+    cmds:
+      - go build -o {{.BINARY}}
+    sources:
+      - "**/*.go"
+      - go.mod
+      - go.sum
+    generates:
+      - "{{.BINARY}}"
+
+  tidy:
+    desc: Run go mod tidy
+    cmds:
+      - go mod tidy
+
+  fmt:
+    desc: Format Go and Terraform files
+    cmds:
+      - go fmt ./...
+      - terraform fmt -recursive ./examples/
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  test:
+    desc: Run unit tests
+    cmds:
+      - go test -count=1 -cover ./...
+
+  generate:
+    desc: Regenerate provider docs from schema
+    cmds:
+      - go generate ./...
+
+  redis:start:
+    desc: Start a local Redis container for acceptance tests
+    cmds:
+      - docker pull {{.REDIS_IMAGE}}
+      - docker run --rm -d -p {{.REDIS_HOST_PORT}}:6379 --name {{.REDIS_CONTAINER}} {{.REDIS_IMAGE}}
+    status:
+      - docker inspect -f '{{`{{.State.Running}}`}}' {{.REDIS_CONTAINER}} 2>/dev/null | grep -q true
+
+  redis:stop:
+    desc: Stop the local Redis container
+    cmds:
+      - docker stop {{.REDIS_CONTAINER}}
+    status:
+      - "! docker inspect -f '{{`{{.State.Running}}`}}' {{.REDIS_CONTAINER}} 2>/dev/null | grep -q true"
+
+  testacc:
+    desc: Run acceptance tests against the local Redis container
+    deps: [redis:start]
+    env:
+      TF_ACC: "1"
+      REDISDB_HOSTNAME: "127.0.0.1"
+      REDISDB_PORT: "{{.REDIS_HOST_PORT}}"
+      REDISDB_DATABASE: "1"
+    cmds:
+      - defer: { task: redis:stop }
+      - go test -v -cover -count=1 -timeout 120m ./internal/provider/...
+
+  release:snapshot:
+    desc: Build a local snapshot release with goreleaser
+    cmds:
+      - goreleaser release --clean --snapshot

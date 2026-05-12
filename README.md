@@ -1,5 +1,15 @@
 # Terraform Provider RedisDB
 
+> **Status: AI-supported, not actively maintained.** This provider was
+> developed for an internal use case and is now maintained on a
+> best-effort basis with AI assistance. Dependabot keeps dependencies
+> and security advisories up to date automatically (patch and minor
+> bumps auto-merge; majors require manual review). Feature work, bug
+> fixes, and other changes happen on a best-effort basis. **Pull
+> requests and issues are welcome** — they may take time to be
+> reviewed. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the
+> contribution workflow.
+
 The Terraform RedisDB Provider is a plugin for Terraform that allows for management of data in a redis instance.
 
 This provider can't create redis instances, but is instead designed to connect to them and read/write data. This allows reading data
@@ -8,8 +18,9 @@ from redis that might be useful in other Terraform configuration, or writing dat
 
 ## Requirements
 
--	[Terraform](https://www.terraform.io/downloads.html) >= 1.0.9
--	[Go](https://golang.org/doc/install) >= 1.17
+-	[Terraform](https://www.terraform.io/downloads.html) >= 1.13
+-	[Go](https://golang.org/doc/install) >= 1.26
+-	[Task](https://taskfile.dev) (for running the developer workflows)
 
 ## Building The Provider
 
@@ -50,12 +61,13 @@ If you want to build from source, you can simply use `go build` in the root of t
 
 If you wish to work on the provider, you'll first need [Go](http://www.golang.org) installed on your machine (see [Requirements](#requirements) above).
 
-To compile the provider, run `make install`. This will build the provider and put the provider binary in the `~/.terraform.d/plugins` directory.
-
-To generate or update documentation, run `go generate`.
-
-In order to run the full suite of Acceptance tests, run `make testacc`. Running the test suite requires Docker to run a temporary redis-server. If tests fail, you will need to manually stop the redis docker container. `./redis.sh stop`
+Common developer workflows are defined in [`Taskfile.yaml`](./Taskfile.yaml):
 
 ```sh
-$ make testacc
+task build       # compile the provider
+task test        # run unit tests
+task generate    # regenerate docs from schema
+task testacc     # start docker redis, run acceptance tests, stop redis
 ```
+
+`task testacc` requires Docker to run a temporary redis-server. If the test run is interrupted, stop the container manually with `task redis:stop`.
