@@ -28,6 +28,6 @@ provider "redisdb" {
 
 ### Optional
 
-- **database** (String) Database number. Can be specified with the `REDISDB_DATABASE` environment variable. Defaults to `0`
-- **hostname** (String) Server hostname. Can be specified with the `REDISDB_HOSTNAME` environment variable. Defaults to `127.0.0.1`
-- **port** (String) Server port. Can be specified with the `REDISDB_PORT` environment variable. Defaults to `6379`
+- `database` (String) Database number. May also be set with the `REDISDB_DATABASE` environment variable. Defaults to `0`.
+- `hostname` (String) Server hostname. May also be set with the `REDISDB_HOSTNAME` environment variable. Defaults to `127.0.0.1`.
+- `port` (String) Server port. May also be set with the `REDISDB_PORT` environment variable. Defaults to `6379`.

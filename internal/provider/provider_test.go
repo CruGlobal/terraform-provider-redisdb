@@ -6,22 +6,19 @@ import (
 	"os"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/mediocregopher/radix/v4"
 )
 
-var providerFactories = map[string]func() (*schema.Provider, error){
-	"redisdb": func() (*schema.Provider, error) {
-		return New("acctest")(), nil
-	},
+var protoV6ProviderFactories = map[string]func() (tfprotov6.ProviderServer, error){
+	"redisdb": providerserver.NewProtocol6WithError(New("acctest")()),
 }
 
 var testClient radix.Client
 
 func TestMain(m *testing.M) {
 	if os.Getenv("TF_ACC") == "" {
-		// short circuit non acceptance test runs
 		os.Exit(m.Run())
 	}
 
@@ -30,42 +27,28 @@ func TestMain(m *testing.M) {
 	database := os.Getenv("REDISDB_DATABASE")
 
 	cfg := radix.PoolConfig{
-		Dialer: radix.Dialer{
-			SelectDB: database,
-		},
+		Dialer: radix.Dialer{SelectDB: database},
 	}
 
-	client, err := cfg.New(context.TODO(), "tcp", fmt.Sprintf("%s:%s", hostname, port))
+	client, err := cfg.New(context.Background(), "tcp", fmt.Sprintf("%s:%s", hostname, port))
 	if err != nil {
 		panic(err)
 	}
-
 	testClient = client
 
-	resource.TestMain(m)
-}
-
-func TestProvider(t *testing.T) {
-	if err := New("acctest")().InternalValidate(); err != nil {
-		t.Fatalf("err: %s", err)
-	}
+	os.Exit(m.Run())
 }
 
 func preCheck(t *testing.T) {
-	variables := []string{
-		"REDISDB_HOSTNAME",
-		"REDISDB_PORT",
-		"REDISDB_DATABASE",
-	}
-
-	for _, variable := range variables {
-		value := os.Getenv(variable)
-		if value == "" {
-			t.Fatalf("`%s` must be set for acceptance tests!", variable)
+	for _, v := range []string{"REDISDB_HOSTNAME", "REDISDB_PORT", "REDISDB_DATABASE"} {
+		if os.Getenv(v) == "" {
+			t.Fatalf("`%s` must be set for acceptance tests!", v)
 		}
 	}
 }
 
 func seedRedis(command string, args ...string) {
-	testClient.Do(context.TODO(), radix.Cmd(nil, command, args...))
+	if err := testClient.Do(context.Background(), radix.Cmd(nil, command, args...)); err != nil {
+		panic(err)
+	}
 }
